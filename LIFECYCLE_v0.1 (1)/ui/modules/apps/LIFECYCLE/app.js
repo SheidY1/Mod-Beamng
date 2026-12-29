@@ -43,7 +43,7 @@ angular.module('beamng.apps')
         profilesCount: 0, telemetryFresh: false
       };
 
-      function applyStatus(data) {
+      scope.$on('LIFECYCLE_Status', function (event, data) {
         if (!data || typeof data !== 'object') return;
         scope.$evalAsync(function () {
           scope.status = {
@@ -70,10 +70,6 @@ angular.module('beamng.apps')
             profilesCount: Number(data.profilesCount) || 0
           };
         });
-      }
-
-      scope.$on('LIFECYCLE_Status', function (event, data) {
-        applyStatus(data);
       });
 
       scope.performService = function (kind) {
@@ -84,10 +80,6 @@ angular.module('beamng.apps')
       };
 
       bngApi.engineLua('lifecycle_core.pushStatus()');
-
-      scope.$on('$destroy', function () {
-        // BeamNG automatically removes scope listeners when this app is destroyed.
-      });
     }
   };
 }]);
