@@ -20,6 +20,7 @@ angular.module('beamng.apps')
           '<div class="lc-health-card"><div class="lc-health-top"><span>OIL LIFE</span><b>{{status.oilHealth | number:0}}%</b></div><div class="lc-bar"><i ng-style="{width: status.oilHealth + \'%\'}" ng-class="{critical: status.oilHealth < 15, warning: status.oilHealth < 35}"></i></div></div>' +
         '</div>' +
         '<div class="lc-data">' +
+          '<div><small>SPEED</small><b>{{status.speedKmh | number:0}} KM/H</b></div>' +
           '<div><small>ENGINE RPM</small><b>{{status.rpm | number:0}}</b></div>' +
           '<div><small>OIL TEMP</small><b>{{status.oilTempC >= 0 ? (status.oilTempC | number:0) + \'°C\' : \'—\'}}</b></div>' +
           '<div><small>COOLANT</small><b>{{status.coolantTempC >= 0 ? (status.coolantTempC | number:0) + \'°C\' : \'—\'}}</b></div>' +
