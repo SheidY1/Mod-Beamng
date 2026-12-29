@@ -1,5 +1,5 @@
 angular.module('beamng.apps')
-.directive('lifecycleManager', ['bngApi', function (bngApi) {
+.directive('lifecycleManager', [function () {
   return {
     restrict: 'E',
     replace: true,
@@ -17,6 +17,13 @@ angular.module('beamng.apps')
         '<div class="lm-foot">PER-VEHICLE VIN RECORDS · LIVE CORE FEED</div>' +
       '</div>',
     link: function (scope) {
+      function runEngineLua(command) {
+        if (typeof bngApi !== 'undefined' && bngApi && typeof bngApi.engineLua === 'function') {
+          bngApi.engineLua(command);
+        } else {
+          console.error('[LIFECYCLE Manager] BeamNG bngApi bridge is unavailable.');
+        }
+      }
       scope.data = { activeVin:null, activeVehicleId:null, status:{active:false,telemetryFresh:false}, activeFaults:[], vehicles:[], serviceHistory:[], failureHistory:[] };
       scope.formatDate = function (stamp) {
         var n = Number(stamp);
@@ -36,7 +43,7 @@ angular.module('beamng.apps')
           };
         });
       });
-      bngApi.engineLua('lifecycle_core.pushStatus()');
+      runEngineLua('lifecycle_core.pushStatus()');
     }
   };
 }]);
