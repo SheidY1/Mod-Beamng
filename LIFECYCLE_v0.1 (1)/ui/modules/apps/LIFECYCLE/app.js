@@ -1,5 +1,5 @@
 angular.module('beamng.apps')
-.directive('lifecycleHud', ['bngApi', function (bngApi) {
+.directive('lifecycleHud', [function () {
   return {
     restrict: 'E',
     replace: true,
@@ -38,6 +38,14 @@ angular.module('beamng.apps')
         '<div class="lc-foot"><span><i></i> {{status.telemetryFresh ? "LIVE VEHICLE LINK" : "WAITING FOR LIVE TELEMETRY"}} · ESTIMATED WEAR</span><span>{{status.profilesCount || 0}} VEHICLE RECORDS</span></div>' +
       '</div>',
     link: function (scope) {
+      function runEngineLua(command) {
+        if (typeof bngApi !== 'undefined' && bngApi && typeof bngApi.engineLua === 'function') {
+          bngApi.engineLua(command);
+        } else {
+          console.error('[LIFECYCLE] BeamNG bngApi bridge is unavailable.');
+        }
+      }
+
       scope.status = {
         active: false, odometerKm: 0, distanceSinceServiceKm: 0,
         engineHealth: 100, tireHealth: 100, oilHealth: 100,
@@ -80,10 +88,10 @@ angular.module('beamng.apps')
         if (!scope.status.active) return;
         var allowed = { oil: true, tires: true, full: true };
         if (!allowed[kind]) return;
-        bngApi.engineLua('lifecycle_core.performService("' + kind + '")');
+        runEngineLua('lifecycle_core.performService("' + kind + '")');
       };
 
-      bngApi.engineLua('lifecycle_core.pushStatus()');
+      runEngineLua('lifecycle_core.pushStatus()');
     }
   };
 }]);
