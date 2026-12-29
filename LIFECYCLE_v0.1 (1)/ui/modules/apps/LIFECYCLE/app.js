@@ -54,7 +54,7 @@ angular.module('beamng.apps')
             model: data.model || '',
             vin: data.vin || '',
             identityStatus: data.identityStatus || '',
-            activeFaults: angular.isArray(data.activeFaults) ? data.activeFaults : [],
+            activeFaults: angular.isArray(data.activeFaultList) ? data.activeFaultList : [],
             odometerKm: Math.max(0, Number(data.odometerKm) || 0),
             distanceSinceServiceKm: Math.max(0, Number(data.distanceSinceServiceKm) || 0),
             engineHealth: Math.max(0, Math.min(100, Number(data.engineHealth) || 0)),
