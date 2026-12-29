@@ -1,0 +1,64 @@
+name: LIFECYCLE CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LIFECYCLE_v0.1 (1)/**'
+      - 'tests/**'
+      - '.github/workflows/lifecycle-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Lua parser/runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+
+      - name: Validate Lua syntax
+        shell: bash
+        run: |
+          find "LIFECYCLE_v0.1 (1)" -type f -name '*.lua' -print0 | while IFS= read -r -d '' file; do
+            luac5.4 -p "$file"
+          done
+          luac5.4 -p tests/lifecycle_core_test.lua
+          luac5.4 -p tests/lifecycle_telemetry_test.lua
+
+      - name: Validate HUD JavaScript
+        run: |
+          node --check "LIFECYCLE_v0.1 (1)/ui/modules/apps/LIFECYCLE/app.js"
+          node --check "LIFECYCLE_v0.1 (1)/ui/modules/apps/LIFECYCLEManager/app.js"
+
+      - name: Validate app metadata
+        run: |
+          python3 -m json.tool "LIFECYCLE_v0.1 (1)/ui/modules/apps/LIFECYCLE/app.json" >/dev/null
+          python3 -m json.tool "LIFECYCLE_v0.1 (1)/ui/modules/apps/LIFECYCLEManager/app.json" >/dev/null
+
+      - name: Run regression tests
+        run: |
+          lua5.4 tests/lifecycle_core_test.lua
+          lua5.4 tests/lifecycle_telemetry_test.lua
+
+      - name: Package BeamNG mod
+        shell: bash
+        run: |
+          cd "LIFECYCLE_v0.1 (1)"
+          zip -r "$GITHUB_WORKSPACE/LIFECYCLE-v0.3.0.zip" lua scripts ui README_RU.txt
+          unzip -t "$GITHUB_WORKSPACE/LIFECYCLE-v0.3.0.zip"
+
+      - name: Upload installable mod ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIFECYCLE-v0.3.0
+          path: LIFECYCLE-v0.3.0.zip
+          if-no-files-found: error
+          retention-days: 30
