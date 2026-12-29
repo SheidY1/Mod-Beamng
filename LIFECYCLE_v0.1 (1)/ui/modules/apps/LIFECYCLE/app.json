@@ -1,15 +1,15 @@
 {
-  "name": "LIFECYCLE — Vehicle Status",
+  "name": "LIFECYCLE — Vehicle Health",
   "author": "SheidY1",
-  "version": "0.1.0",
-  "description": "Live vehicle identity, odometer and telemetry status for LIFECYCLE.",
+  "version": "0.3.0",
+  "description": "Live vehicle condition, estimated wear, maintenance and warnings.",
   "directive": "lifecycleHud",
   "domElement": "<lifecycle-hud></lifecycle-hud>",
   "css": {
-    "width": "340px",
-    "height": "188px",
+    "width": "370px",
+    "height": "292px",
     "top": "80px",
-    "right": "40px"
+    "right": "32px"
   },
   "preserveAspectRatio": false
 }
