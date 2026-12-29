@@ -55,7 +55,7 @@ local function readLiveSignals()
   live.lowPressure = (values.lowpressure == true or finiteNumber(values.lowpressure, 0) > 0.5) and 1 or 0
   live.throttle = math.max(0, math.min(1, finiteNumber(values.throttle_input, 0)))
   live.brake = math.max(0, math.min(1, finiteNumber(values.brake_input, 0)))
-  live.steering = finiteNumber(values.steering, finiteNumber(values.steering_input, 0))
+  live.steering = math.max(-1, math.min(1, finiteNumber(values.steering_input, 0)))
   live.oilTempC = finiteNumber(values.oilTemperature or values.oilTemp, -1)
   live.coolantTempC = finiteNumber(values.coolantTemperature or values.waterTemperature, -1)
 
