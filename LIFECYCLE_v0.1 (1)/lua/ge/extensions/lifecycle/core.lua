@@ -874,9 +874,19 @@ function M.getFailureHistory(vin)
 end
 
 function M.getManagerData()
+  local profile = activeVin and profiles[activeVin] or nil
+  local activeFaults = {}
+  if profile and type(profile.activeFaults) == 'table' then
+    for code, active in pairs(profile.activeFaults) do
+      if active then activeFaults[#activeFaults + 1] = code end
+    end
+    table.sort(activeFaults)
+  end
   return {
     activeVin = activeVin,
     activeVehicleId = activeVehicleId,
+    status = M.getStatus(),
+    activeFaults = activeFaults,
     vehicles = M.listProfiles(),
     serviceHistory = M.getServiceHistory(activeVin),
     failureHistory = M.getFailureHistory(activeVin),
