@@ -1,4 +1,4 @@
--- LIFECYCLE v0.2 - Game Engine side
+-- LIFECYCLE v0.3 - Game Engine side
 -- Per-vehicle persistent VIN (stored on the vehicle object), per-VIN profile
 -- storage, odometer accumulation from vehicle-side distance telemetry.
 -- Auto-loaded by scripts/lifecycle/modScript.lua.
@@ -13,7 +13,7 @@ local TELEMETRY_TIMEOUT = 3.0
 local MIN_KM_DELTA = 1e-6
 local MAX_SPEED_MPS = 150
 local IDENTITY_FIELD = 'lifecycleVin'
-local SCHEMA_VERSION = 2
+local SCHEMA_VERSION = 3
 local VIN_LENGTH = 17
 local MAX_HISTORY_ENTRIES = 50
 local SERVICE_INTERVAL_KM = 10000
@@ -720,6 +720,7 @@ function M.getStatus()
   return {
     active = profile ~= nil,
     vehicleId = activeVehicleId,
+    activeToken = activeToken,
     vin = activeVin,
     model = profile and profile.model or nil,
     odometerKm = profile and profile.odometerKm or 0,
