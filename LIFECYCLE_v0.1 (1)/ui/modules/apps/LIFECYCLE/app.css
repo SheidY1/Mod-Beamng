@@ -1,0 +1,26 @@
+.lifecycle-hud {
+  width:100%;height:100%;box-sizing:border-box;overflow:hidden;
+  color:#e8e9e7;background:linear-gradient(145deg,rgba(18,21,23,.96),rgba(9,11,13,.96));
+  border:1px solid rgba(226,157,65,.32);border-radius:8px;
+  padding:13px 15px;font-family:"Segoe UI",Arial,sans-serif;
+  box-shadow:0 8px 28px rgba(0,0,0,.32);position:relative;
+}
+.lifecycle-hud:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:#d99a43}
+.lifecycle-hud .lc-head,.lifecycle-hud .lc-brand,.lifecycle-hud .lc-live,.lifecycle-hud .lc-bottom,.lifecycle-hud .lc-foot{display:flex;align-items:center;justify-content:space-between}
+.lifecycle-hud .lc-brand{justify-content:flex-start;gap:9px}
+.lifecycle-hud .lc-mark{display:grid;place-items:center;width:27px;height:27px;border:1px solid #d99a43;color:#e5a84e;font-weight:800;font-size:17px;border-radius:5px}
+.lifecycle-hud .lc-brand b{display:block;font-size:12px;letter-spacing:2px}
+.lifecycle-hud .lc-brand small,.lifecycle-hud .lc-cell small,.lifecycle-hud .lc-odo-label{display:block;color:#82898d;font-size:8px;letter-spacing:1.35px}
+.lifecycle-hud .lc-live{gap:6px;color:#899196;font-size:8px;letter-spacing:1px}
+.lifecycle-hud .lc-live i,.lifecycle-hud .lc-foot i{width:6px;height:6px;border-radius:50%;background:#7a858a;display:inline-block}
+.lifecycle-hud .lc-live.is-live{color:#d8a052}.lifecycle-hud .lc-live.is-live i,.lifecycle-hud .lc-foot i{background:#d99a43;box-shadow:0 0 7px rgba(217,154,67,.65)}
+.lifecycle-hud .lc-main{margin:13px 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.lifecycle-hud .lc-model{color:#aeb5b7;font-size:11px;letter-spacing:.5px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lifecycle-hud .lc-odo{display:flex;align-items:baseline;gap:7px}.lifecycle-hud .lc-odo strong{font-size:30px;font-weight:600;letter-spacing:.4px;color:#f0f0eb;line-height:1.05}.lifecycle-hud .lc-odo span{font-size:10px;color:#d99a43;letter-spacing:1.5px}
+.lifecycle-hud .lc-odo-label{margin-top:3px}
+.lifecycle-hud .lc-bottom{gap:12px;align-items:flex-start}
+.lifecycle-hud .lc-cell{min-width:0;flex:1}.lifecycle-hud .lc-cell b{display:block;margin-top:4px;font-size:13px;font-weight:600;color:#e4e6e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lifecycle-hud .lc-cell em{font-size:8px;font-style:normal;color:#d99a43}
+.lifecycle-hud .lc-vin{flex:1.5}.lifecycle-hud .lc-vin b{font-size:9px;letter-spacing:.5px;color:#c2c7c5}
+.lifecycle-hud .lc-foot{margin-top:10px;padding-top:7px;border-top:1px solid rgba(255,255,255,.07);font-size:7px;letter-spacing:.9px;color:#81898d}
+.lifecycle-hud .lc-foot span{display:flex;align-items:center;gap:5px}
