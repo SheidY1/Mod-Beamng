@@ -615,9 +615,7 @@ function M.onUpdate(dtReal, dtSim, dtRaw)
   if uiTimer >= 1 then
     uiTimer = uiTimer - 1
     if uiTimer > 1 then uiTimer = 0 end
-    if guihooks and guihooks.trigger then
-      pcall(function() guihooks.trigger('LIFECYCLE_Status', M.getStatus()) end)
-    end
+    if guihooks and guihooks.trigger then M.pushStatus() end
   end
 
   saveTimer = saveTimer + dtR
