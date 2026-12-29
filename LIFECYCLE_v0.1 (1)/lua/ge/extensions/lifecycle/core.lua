@@ -795,29 +795,40 @@ function M.performService(kind)
       profile.tireHealth = 100
       profile.oilHealth = 100
     end,
-    repair = function()
-      profile.engineHealth = 100
-      profile.tireHealth = 100
-      profile.oilHealth = 100
-    end,
   }
   local action = actions[kind]
   if not action then return false, 'unknown service type' end
   action()
-  if kind == 'full' or kind == 'repair' or kind == 'oil' then
+
+  if type(profile.wearMilestones) ~= 'table' then profile.wearMilestones = {} end
+  if kind == 'oil' then
+    profile.wearMilestones.oil_75 = nil
+    profile.wearMilestones.oil_50 = nil
+    profile.wearMilestones.oil_25 = nil
+    profile.wearMilestones.oil_10 = nil
+    profile.activeFaults.oil_service_due = nil
     profile.distanceSinceServiceKm = 0
-  end
-  if kind == 'full' or kind == 'repair' then
-    profile.activeFaults.low_tire_pressure = nil
-    profile.activeFaults.radiator_leak = nil
-    profile.activeFaults.engine_overheat = nil
-    profile.activeFaults.oil_overheat = nil
+  elseif kind == 'tires' then
+    profile.wearMilestones.tires_75 = nil
+    profile.wearMilestones.tires_50 = nil
+    profile.wearMilestones.tires_25 = nil
+    profile.wearMilestones.tires_10 = nil
+    profile.activeFaults.tire_wear_critical = nil
+  elseif kind == 'engine' then
+    profile.wearMilestones.engine_75 = nil
+    profile.wearMilestones.engine_50 = nil
+    profile.wearMilestones.engine_25 = nil
+    profile.wearMilestones.engine_10 = nil
+    profile.activeFaults.engine_wear_critical = nil
+  elseif kind == 'full' then
+    profile.wearMilestones = {}
     profile.activeFaults.oil_service_due = nil
     profile.activeFaults.engine_wear_critical = nil
     profile.activeFaults.tire_wear_critical = nil
-  elseif kind == 'oil' then
-    profile.activeFaults.oil_service_due = nil
+    profile.distanceSinceServiceKm = 0
   end
+  -- Physical BeamNG faults (for example tyre pressure or radiator leaks) are
+  -- intentionally not cleared by a virtual service record.
   appendHistory(profile.serviceHistory, {
     type = kind,
     at = os.time(),
