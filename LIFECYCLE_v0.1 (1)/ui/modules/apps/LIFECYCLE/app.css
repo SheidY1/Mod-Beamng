@@ -26,7 +26,7 @@
 .lifecycle-hud .lc-bar{height:5px;background:rgba(255,255,255,.09);border-radius:5px;overflow:hidden}
 .lifecycle-hud .lc-bar i{display:block;height:100%;background:#d99a43;border-radius:5px;transition:width .25s ease}
 .lifecycle-hud .lc-bar i.warning{background:#d5a04d}.lifecycle-hud .lc-bar i.critical{background:#d75d4c}
-.lifecycle-hud .lc-data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+.lifecycle-hud .lc-data{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
 .lifecycle-hud .lc-data b{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#e4e6e3;white-space:nowrap}
 .lifecycle-hud .lc-alert{margin-top:8px;padding:6px 7px;background:rgba(190,72,57,.13);border:1px solid rgba(205,89,70,.3);border-radius:4px;color:#e59a88;font-size:8px;letter-spacing:.6px}
 .lifecycle-hud .lc-alert i{background:#d75d4c;margin-right:5px}
