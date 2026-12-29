@@ -11,8 +11,8 @@ angular.module('beamng.apps')
         '</div>' +
         '<div class="lc-main">' +
           '<div class="lc-model">{{status.model || \'Waiting for vehicle\'}}</div>' +
-          '<div class="lc-odo"><strong>{{status.odometerKm | number:1}}</strong><span>KM</span></div>' +
-          '<div class="lc-odo-label">TOTAL ODOMETER <span ng-if="status.vin">· {{status.vin}}</span></div>' +
+          '<div class="lc-odo"><strong>{{status.active ? (status.odometerKm | number:1) : "—"}}</strong><span>KM</span></div>' +
+          '<div class="lc-odo-label">SAVED ODOMETER · {{status.identityStatus || "NO VEHICLE ID"}} <span ng-if="status.vin">· VIN {{status.vin}}</span></div>' +
         '</div>' +
         '<div class="lc-health">' +
           '<div class="lc-health-card"><div class="lc-health-top"><span>ENGINE</span><b>{{status.engineHealth | number:0}}%</b></div><div class="lc-bar"><i ng-style="{width: status.engineHealth + \'%\'}" ng-class="{critical: status.engineHealth < 25, warning: status.engineHealth < 55}"></i></div></div>' +
@@ -26,14 +26,16 @@ angular.module('beamng.apps')
           '<div><small>COOLANT</small><b>{{status.coolantTempC >= 0 ? (status.coolantTempC | number:0) + \'°C\' : \'—\'}}</b></div>' +
           '<div><small>FUEL</small><b>{{status.fuel >= 0 ? (status.fuel * 100 | number:0) + \'%\' : \'—\'}}</b></div>' +
         '</div>' +
-        '<div class="lc-alert" ng-if="status.warningCount > 0"><i></i>{{status.warningCount}} ACTIVE WARNING(S) <span ng-if="status.lowPressure">· LOW TYRE PRESSURE</span><span ng-if="status.radiatorLeak">· RADIATOR LEAK</span></div>' +
+        '<div class="lc-alert" ng-if="status.warningCount > 0"><i></i>{{status.warningCount}} ACTIVE WARNING(S)</div>' +
+        '<div class="lc-fault-list" ng-if="status.activeFaults.length"><div ng-repeat="fault in status.activeFaults track by fault">{{fault}}</div></div>' +
+        '<div class="lc-no-fault" ng-if="status.active && status.telemetryFresh && !status.activeFaults.length">NO ACTIVE WARNINGS</div>' +
         '<div class="lc-service"><span ng-if="!status.serviceOverdue">SERVICE IN {{status.serviceDueKm | number:0}} KM</span><span class="overdue" ng-if="status.serviceOverdue">SERVICE OVERDUE</span><span>{{status.distanceSinceServiceKm | number:0}} KM SINCE SERVICE</span></div>' +
         '<div class="lc-actions">' +
           '<button ng-click="performService(\'oil\')" ng-disabled="!status.active">OIL SERVICE</button>' +
           '<button ng-click="performService(\'tires\')" ng-disabled="!status.active">TYRE SERVICE</button>' +
           '<button class="primary" ng-click="performService(\'full\')" ng-disabled="!status.active">FULL SERVICE</button>' +
         '</div>' +
-        '<div class="lc-foot"><span><i></i> ESTIMATED WEAR MODEL</span><span>{{status.profilesCount || 0}} VEHICLE RECORDS</span></div>' +
+        '<div class="lc-foot"><span><i></i> {{status.telemetryFresh ? "LIVE VEHICLE LINK" : "WAITING FOR LIVE TELEMETRY"}} · ESTIMATED WEAR</span><span>{{status.profilesCount || 0}} VEHICLE RECORDS</span></div>' +
       '</div>',
     link: function (scope) {
       scope.status = {
@@ -41,7 +43,7 @@ angular.module('beamng.apps')
         engineHealth: 100, tireHealth: 100, oilHealth: 100,
         serviceDueKm: 10000, serviceOverdue: false, warningCount: 0,
         rpm: 0, oilTempC: -1, coolantTempC: -1, fuel: -1,
-        profilesCount: 0, telemetryFresh: false
+        profilesCount: 0, telemetryFresh: false, activeFaults: [], identityStatus: ''
       };
 
       scope.$on('LIFECYCLE_Status', function (event, data) {
@@ -52,6 +54,7 @@ angular.module('beamng.apps')
             model: data.model || '',
             vin: data.vin || '',
             identityStatus: data.identityStatus || '',
+            activeFaults: angular.isArray(data.activeFaults) ? data.activeFaults : [],
             odometerKm: Math.max(0, Number(data.odometerKm) || 0),
             distanceSinceServiceKm: Math.max(0, Number(data.distanceSinceServiceKm) || 0),
             engineHealth: Math.max(0, Math.min(100, Number(data.engineHealth) || 0)),
