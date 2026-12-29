@@ -1,0 +1,17 @@
+.lifecycle-manager{width:100%;height:100%;box-sizing:border-box;overflow:hidden;padding:13px 15px;color:#e8e9e7;background:linear-gradient(145deg,rgba(18,21,23,.97),rgba(9,11,13,.97));border:1px solid rgba(226,157,65,.32);border-radius:8px;font-family:"Segoe UI",Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.32);position:relative}
+.lifecycle-manager:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:#d99a43}
+.lifecycle-manager .lm-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:9px}
+.lifecycle-manager .lm-head b{display:block;font-size:12px;letter-spacing:2px}.lifecycle-manager .lm-head small,.lifecycle-manager .lm-title{display:block;color:#82898d;font-size:8px;letter-spacing:1.2px;margin-top:3px}.lifecycle-manager .lm-head span{font-size:8px;color:#d99a43;letter-spacing:1px}
+.lifecycle-manager .lm-current{display:flex;flex-direction:column;gap:3px;padding:8px 9px;margin-top:9px;background:rgba(217,154,67,.08);border:1px solid rgba(217,154,67,.2);border-radius:5px}
+.lifecycle-manager .lm-current small,.lifecycle-manager .lm-empty{font-size:8px;color:#858d90;letter-spacing:.7px}.lifecycle-manager .lm-current b{font-size:10px;letter-spacing:.7px;color:#edbd76}.lifecycle-manager .lm-current span{font-size:8px;color:#899196}
+.lifecycle-manager .lm-section{min-width:0;margin-top:10px}.lifecycle-manager .lm-title{margin:0 0 6px}
+.lifecycle-manager .lm-vehicle-list{max-height:100px;overflow:auto}
+.lifecycle-manager .lm-vehicle{padding:6px 8px;margin-bottom:4px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:4px}
+.lifecycle-manager .lm-vehicle.active{border-color:rgba(217,154,67,.48);background:rgba(217,154,67,.07)}
+.lifecycle-manager .lm-vehicle-main{display:flex;justify-content:space-between;gap:6px}.lifecycle-manager .lm-vehicle-main b{font-size:9px;color:#d9ddda;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lifecycle-manager .lm-vehicle-main small{font-size:8px;color:#92999b}
+.lifecycle-manager .lm-vehicle-stats{display:flex;gap:12px;margin-top:4px;color:#b1b8b7;font-size:8px}
+.lifecycle-manager .lm-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:128px;overflow:hidden}
+.lifecycle-manager .lm-columns .lm-section{overflow:hidden}
+.lifecycle-manager .lm-history{padding:5px 6px;margin-bottom:4px;background:rgba(255,255,255,.025);border-left:2px solid rgba(217,154,67,.5)}
+.lifecycle-manager .lm-history b{display:block;font-size:8px;color:#d9a65e;letter-spacing:.5px}.lifecycle-manager .lm-history small{display:block;margin-top:2px;color:#899196;font-size:7px;line-height:1.25}
+.lifecycle-manager .lm-foot{position:absolute;bottom:9px;left:15px;right:15px;padding-top:6px;border-top:1px solid rgba(255,255,255,.07);font-size:7px;letter-spacing:.7px;color:#788185}
