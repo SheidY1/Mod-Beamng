@@ -742,6 +742,14 @@ function M.getStatus()
     lowPressure = vehicleSensors.lowPressure,
     radiatorLeak = vehicleSensors.radiatorLeak,
     activeFaults = profile and profile.activeFaults or {},
+    activeFaultList = profile and (function()
+      local list = {}
+      for code, active in pairs(profile.activeFaults or {}) do
+        if active then list[#list + 1] = code end
+      end
+      table.sort(list)
+      return list
+    end)() or {},
     identityStatus = profile and profile.identityStatus or nil,
     profilesCount = countProfiles(),
     dirty = dirty,
