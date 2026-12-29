@@ -1,13 +1,13 @@
 {
   "name": "LIFECYCLE — Vehicle Health",
   "author": "SheidY1",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Live vehicle condition, estimated wear, maintenance and warnings.",
   "directive": "lifecycleHud",
   "domElement": "<lifecycle-hud></lifecycle-hud>",
   "css": {
     "width": "370px",
-    "height": "292px",
+    "height": "380px",
     "top": "80px",
     "right": "32px"
   },
