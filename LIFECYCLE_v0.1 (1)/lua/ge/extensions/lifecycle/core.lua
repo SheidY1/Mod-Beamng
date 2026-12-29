@@ -756,7 +756,10 @@ end
 
 function M.pushStatus()
   if not (guihooks and guihooks.trigger) then return false end
-  local ok = pcall(function() guihooks.trigger('LIFECYCLE_Status', M.getStatus()) end)
+  local ok = pcall(function()
+    guihooks.trigger('LIFECYCLE_Status', M.getStatus())
+    guihooks.trigger('LIFECYCLE_Manager', M.getManagerData())
+  end)
   return ok
 end
 
@@ -869,6 +872,16 @@ function M.getFailureHistory(vin)
   local profile = profiles[vin or activeVin]
   if not profile then return {} end
   return profile.failureHistory or {}
+end
+
+function M.getManagerData()
+  return {
+    activeVin = activeVin,
+    activeVehicleId = activeVehicleId,
+    vehicles = M.listProfiles(),
+    serviceHistory = M.getServiceHistory(activeVin),
+    failureHistory = M.getFailureHistory(activeVin),
+  }
 end
 
 function M.forceSave(reason)
