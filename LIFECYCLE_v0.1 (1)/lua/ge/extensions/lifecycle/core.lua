@@ -29,6 +29,7 @@ local activeVin = nil
 local activeToken = 0
 local pollTimer = 0
 local saveTimer = 0
+local uiTimer = 0
 
 local telemetry = {
   token = 0,
@@ -610,6 +611,15 @@ function M.onUpdate(dtReal, dtSim, dtRaw)
     pollTimer = 0
   end
 
+  uiTimer = uiTimer + dtR
+  if uiTimer >= 1 then
+    uiTimer = uiTimer - 1
+    if uiTimer > 1 then uiTimer = 0 end
+    if guihooks and guihooks.trigger then
+      pcall(function() guihooks.trigger('LIFECYCLE_Status', M.getStatus()) end)
+    end
+  end
+
   saveTimer = saveTimer + dtR
   if saveTimer >= SAVE_INTERVAL then
     saveTimer = saveTimer - SAVE_INTERVAL
@@ -680,6 +690,7 @@ function M.onExtensionLoaded()
   dirty = false
   saveTimer = 0
   pollTimer = 0
+  uiTimer = 0
   resetTelemetry(activeToken)
   lifecycleLog('I', 'LIFECYCLE v0.3 core loaded')
   local ok, id = pcall(function() return be:getPlayerVehicleID(0) end)
@@ -741,6 +752,12 @@ function M.getStatus()
     telemetryRejected = telemetry.rejected,
     telemetryNonce = telemetry.nonce,
   }
+end
+
+function M.pushStatus()
+  if not (guihooks and guihooks.trigger) then return false end
+  local ok = pcall(function() guihooks.trigger('LIFECYCLE_Status', M.getStatus()) end)
+  return ok
 end
 
 function M.getProfile(vin)
@@ -838,6 +855,7 @@ function M.performService(kind)
   dirty = true
   local saved = saveProfiles('service: ' .. kind)
   lifecycleLog('I', 'Service recorded for VIN ' .. activeVin .. ': ' .. kind)
+  M.pushStatus()
   return saved ~= false, saved == false and 'service recorded but save failed' or 'service recorded'
 end
 
