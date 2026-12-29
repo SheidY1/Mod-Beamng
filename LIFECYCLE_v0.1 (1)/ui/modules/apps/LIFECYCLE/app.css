@@ -38,3 +38,9 @@
 .lifecycle-hud .lc-actions button:disabled{opacity:.35;cursor:default}
 .lifecycle-hud .lc-foot{margin-top:8px;font-size:7px;letter-spacing:.75px;color:#81898d}
 .lifecycle-hud .lc-foot span{display:flex;align-items:center;gap:5px}
+
+.lifecycle-hud{height:100%;overflow:auto}
+.lifecycle-hud .lc-fault-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.lifecycle-hud .lc-fault-list div{padding:4px 6px;border:1px solid rgba(205,89,70,.35);border-radius:3px;background:rgba(190,72,57,.13);color:#efaa98;font-size:7px;letter-spacing:.4px}
+.lifecycle-hud .lc-no-fault{margin-top:6px;color:#8fce9a;font-size:7px;letter-spacing:.7px}
+.lifecycle-hud .lc-foot{line-height:1.3}
