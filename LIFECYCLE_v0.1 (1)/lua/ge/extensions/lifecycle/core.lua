@@ -15,6 +15,8 @@ local MAX_SPEED_MPS = 150
 local IDENTITY_FIELD = 'lifecycleVin'
 local SCHEMA_VERSION = 2
 local VIN_LENGTH = 17
+local MAX_HISTORY_ENTRIES = 50
+local SERVICE_INTERVAL_KM = 10000
 local VIN_ALPHABET = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789'
 
 local profiles = {}
@@ -37,6 +39,18 @@ local telemetry = {
   speed = 0,
   samples = 0,
   rejected = 0,
+}
+
+local vehicleSensors = {
+  rpm = 0,
+  oilTempC = -1,
+  coolantTempC = -1,
+  fuel = -1,
+  lowPressure = false,
+  throttle = 0,
+  brake = 0,
+  steering = 0,
+  radiatorLeak = false,
 }
 
 local engineLog = log
@@ -143,8 +157,12 @@ local function normalizeProfile(vin, profile)
   if profile.distanceSinceServiceKm == nil then
     profile.distanceSinceServiceKm = profile.odometerKm
   end
-  profile.engineHealth = tonumber(profile.engineHealth) or 100
-  profile.tireHealth = tonumber(profile.tireHealth) or 100
+  profile.engineHealth = math.max(0, math.min(100, tonumber(profile.engineHealth) or 100))
+  profile.tireHealth = math.max(0, math.min(100, tonumber(profile.tireHealth) or 100))
+  profile.oilHealth = math.max(0, math.min(100, tonumber(profile.oilHealth) or 100))
+  if type(profile.activeFaults) ~= 'table' then profile.activeFaults = {} end
+  if type(profile.wearMilestones) ~= 'table' then profile.wearMilestones = {} end
+  profile.distanceSinceServiceKm = math.max(0, profile.distanceSinceServiceKm)
   profile.createdAt = tonumber(profile.createdAt) or os.time()
   profile.lastSeenAt = tonumber(profile.lastSeenAt) or profile.createdAt
   if type(profile.serviceHistory) ~= 'table' then profile.serviceHistory = {} end
@@ -163,6 +181,9 @@ local function newProfile(vin, model, config)
     distanceSinceServiceKm = 0,
     engineHealth = 100,
     tireHealth = 100,
+    oilHealth = 100,
+    activeFaults = {},
+    wearMilestones = {},
     createdAt = now,
     lastSeenAt = now,
     serviceHistory = {},
@@ -228,6 +249,98 @@ local function saveProfiles(reason)
   return false
 end
 
+
+-- === Maintenance and condition model =======================================
+
+local function appendHistory(list, entry)
+  if type(list) ~= 'table' then return end
+  list[#list + 1] = entry
+  while #list > MAX_HISTORY_ENTRIES do table.remove(list, 1) end
+end
+
+local function safeSensorNumber(value, fallback)
+  value = tonumber(value)
+  if not value or value ~= value or value == math.huge or value == -math.huge then
+    return fallback
+  end
+  return value
+end
+
+local function updateFault(profile, key, active, detail)
+  if type(profile.activeFaults) ~= 'table' then profile.activeFaults = {} end
+  local wasActive = profile.activeFaults[key] == true
+  active = active == true
+  if active == wasActive then return end
+  profile.activeFaults[key] = active or nil
+  appendHistory(profile.failureHistory, {
+    type = key,
+    action = active and 'detected' or 'cleared',
+    detail = detail or '',
+    at = os.time(),
+    odometerKm = profile.odometerKm or 0
+  })
+  dirty = true
+end
+
+local function checkWearMilestones(profile, component, health)
+  if type(profile.wearMilestones) ~= 'table' then profile.wearMilestones = {} end
+  for _, threshold in ipairs({75, 50, 25, 10}) do
+    local key = component .. '_' .. tostring(threshold)
+    if health <= threshold and not profile.wearMilestones[key] then
+      profile.wearMilestones[key] = true
+      appendHistory(profile.failureHistory, {
+        type = component .. '_wear',
+        action = 'milestone',
+        detail = component .. ' condition reached ' .. tostring(threshold) .. '%',
+        at = os.time(),
+        odometerKm = profile.odometerKm or 0
+      })
+      dirty = true
+    end
+  end
+end
+
+local function applyWear(profile, km, rpm, oilTemp, coolantTemp, throttle, steering, speedMps)
+  if km <= 0 then return end
+  rpm = math.max(0, safeSensorNumber(rpm, 0))
+  throttle = math.max(0, math.min(1, safeSensorNumber(throttle, 0)))
+  steering = math.abs(safeSensorNumber(steering, 0))
+  speedMps = math.max(0, safeSensorNumber(speedMps, 0))
+
+  local engineFactor = 1 + math.max(0, rpm - 4500) / 2500 * 0.45
+  if oilTemp and oilTemp >= 0 then
+    engineFactor = engineFactor + math.max(0, oilTemp - 110) / 35 * 0.8
+  end
+  if coolantTemp and coolantTemp >= 0 then
+    engineFactor = engineFactor + math.max(0, coolantTemp - 105) / 18 * 1.4
+  end
+  engineFactor = math.max(0.7, math.min(5, engineFactor + throttle * 0.15))
+
+  local tireFactor = 1 + math.min(0.9, steering * 0.25) + math.min(0.35, speedMps / 90 * 0.35)
+  local oilFactor = 1 + math.max(0, rpm - 3500) / 3500 * 0.5
+  if oilTemp and oilTemp >= 0 then
+    oilFactor = oilFactor + math.max(0, oilTemp - 105) / 30 * 0.9
+  end
+
+  local previousEngine = profile.engineHealth or 100
+  local previousTires = profile.tireHealth or 100
+  local previousOil = profile.oilHealth or 100
+
+  profile.engineHealth = math.max(0, previousEngine - km * 0.00025 * engineFactor)
+  profile.tireHealth = math.max(0, previousTires - km * 0.0028 * tireFactor)
+  profile.oilHealth = math.max(0, previousOil - km * 0.01 * oilFactor)
+
+  if math.abs(previousEngine - profile.engineHealth) > 0.0000001
+    or math.abs(previousTires - profile.tireHealth) > 0.0000001
+    or math.abs(previousOil - profile.oilHealth) > 0.0000001 then
+    dirty = true
+  end
+
+  checkWearMilestones(profile, 'engine', profile.engineHealth)
+  checkWearMilestones(profile, 'tires', profile.tireHealth)
+  checkWearMilestones(profile, 'oil', profile.oilHealth)
+end
+
 -- === Active vehicle binding =================================================
 
 local function resetTelemetry(token)
@@ -237,6 +350,10 @@ local function resetTelemetry(token)
   telemetry.baselineM = nil
   telemetry.lastRx = nil
   telemetry.speed = 0
+  vehicleSensors = {
+    rpm = 0, oilTempC = -1, coolantTempC = -1, fuel = -1,
+    lowPressure = false, throttle = 0, brake = 0, steering = 0, radiatorLeak = false,
+  }
 end
 
 local function ensureProfileForVehicle(vehicle)
@@ -357,7 +474,8 @@ end
 
 -- === Telemetry ==============================================================
 
-function M.onVehicleTelemetry(id, vin, token, nonce, seq, speedMps, distanceM)
+function M.onVehicleTelemetry(id, vin, token, nonce, seq, speedMps, distanceM,
+    rpm, oilTempC, coolantTempC, fuel, lowPressure, throttle, brake, steering, radiatorLeak)
   id = tonumber(id)
   token = tonumber(token)
   seq = tonumber(seq) or 0
@@ -371,6 +489,27 @@ function M.onVehicleTelemetry(id, vin, token, nonce, seq, speedMps, distanceM)
   distanceM = tonumber(distanceM) or 0
   if speedMps ~= speedMps or distanceM ~= distanceM then return false end
   if distanceM < 0 or distanceM > 1e9 then return false end
+
+  rpm = safeSensorNumber(rpm, 0)
+  oilTempC = safeSensorNumber(oilTempC, -1)
+  coolantTempC = safeSensorNumber(coolantTempC, -1)
+  fuel = safeSensorNumber(fuel, -1)
+  throttle = math.max(0, math.min(1, safeSensorNumber(throttle, 0)))
+  brake = math.max(0, math.min(1, safeSensorNumber(brake, 0)))
+  steering = safeSensorNumber(steering, 0)
+  lowPressure = tonumber(lowPressure) and tonumber(lowPressure) > 0.5 or lowPressure == true
+  radiatorLeak = tonumber(radiatorLeak) and tonumber(radiatorLeak) > 0.5 or radiatorLeak == true
+
+  vehicleSensors.rpm = math.max(0, math.min(20000, rpm))
+  vehicleSensors.oilTempC = oilTempC
+  vehicleSensors.coolantTempC = coolantTempC
+  vehicleSensors.fuel = (fuel >= 0 and fuel <= 1) and fuel or -1
+  vehicleSensors.lowPressure = lowPressure
+  vehicleSensors.throttle = throttle
+  vehicleSensors.brake = brake
+  vehicleSensors.steering = steering
+  vehicleSensors.radiatorLeak = radiatorLeak
+
   nonce = tostring(nonce or '')
   if nonce == '' then return false end
 
@@ -384,6 +523,15 @@ function M.onVehicleTelemetry(id, vin, token, nonce, seq, speedMps, distanceM)
   local now = os.clock()
   telemetry.samples = telemetry.samples + 1
   telemetry.speed = clampSpeed(speedMps)
+
+  updateFault(profile, 'low_tire_pressure', lowPressure, 'BeamNG electrics lowpressure signal')
+  updateFault(profile, 'radiator_leak', radiatorLeak, 'BeamNG damageTracker radiatorLeak flag')
+  updateFault(profile, 'engine_overheat', coolantTempC >= 0 and coolantTempC >= 110,
+    coolantTempC >= 0 and ('Coolant temperature ' .. string.format('%.1f C', coolantTempC)) or '')
+  updateFault(profile, 'oil_overheat', oilTempC >= 0 and oilTempC >= 130,
+    oilTempC >= 0 and ('Oil temperature ' .. string.format('%.1f C', oilTempC)) or '')
+  updateFault(profile, 'oil_service_due', profile.oilHealth <= 10,
+    'Estimated oil life is at or below 10 percent')
 
   if nonce ~= telemetry.nonce then
     telemetry.nonce = nonce
@@ -409,6 +557,11 @@ function M.onVehicleTelemetry(id, vin, token, nonce, seq, speedMps, distanceM)
   if km < MIN_KM_DELTA then return true end
   profile.odometerKm = (profile.odometerKm or 0) + km
   profile.distanceSinceServiceKm = (profile.distanceSinceServiceKm or 0) + km
+  applyWear(profile, km, rpm, oilTempC, coolantTempC, throttle, steering, speedMps)
+  updateFault(profile, 'engine_wear_critical', profile.engineHealth <= 15,
+    'Estimated engine condition is critically low')
+  updateFault(profile, 'tire_wear_critical', profile.tireHealth <= 10,
+    'Estimated tire condition is critically low')
   dirty = true
   return true
 end
@@ -528,7 +681,7 @@ function M.onExtensionLoaded()
   saveTimer = 0
   pollTimer = 0
   resetTelemetry(activeToken)
-  lifecycleLog('I', 'LIFECYCLE v0.2 core loaded')
+  lifecycleLog('I', 'LIFECYCLE v0.3 core loaded')
   local ok, id = pcall(function() return be:getPlayerVehicleID(0) end)
   id = ok and tonumber(id) or -1
   if id and id >= 0 then setActiveVehicle(id) end
@@ -562,6 +715,23 @@ function M.getStatus()
     model = profile and profile.model or nil,
     odometerKm = profile and profile.odometerKm or 0,
     distanceSinceServiceKm = profile and profile.distanceSinceServiceKm or 0,
+    engineHealth = profile and profile.engineHealth or 100,
+    tireHealth = profile and profile.tireHealth or 100,
+    oilHealth = profile and profile.oilHealth or 100,
+    serviceDueKm = profile and math.max(0, SERVICE_INTERVAL_KM - (profile.distanceSinceServiceKm or 0)) or SERVICE_INTERVAL_KM,
+    serviceOverdue = profile and (profile.distanceSinceServiceKm or 0) >= SERVICE_INTERVAL_KM or false,
+    warningCount = profile and (function()
+      local n = 0
+      for _, active in pairs(profile.activeFaults or {}) do if active then n = n + 1 end end
+      return n
+    end)() or 0,
+    oilTempC = vehicleSensors.oilTempC,
+    coolantTempC = vehicleSensors.coolantTempC,
+    rpm = vehicleSensors.rpm,
+    fuel = vehicleSensors.fuel,
+    lowPressure = vehicleSensors.lowPressure,
+    radiatorLeak = vehicleSensors.radiatorLeak,
+    activeFaults = profile and profile.activeFaults or {},
     identityStatus = profile and profile.identityStatus or nil,
     profilesCount = countProfiles(),
     dirty = dirty,
@@ -585,6 +755,9 @@ function M.listProfiles()
       model = profile.model,
       config = profile.config,
       odometerKm = profile.odometerKm,
+      engineHealth = profile.engineHealth,
+      tireHealth = profile.tireHealth,
+      oilHealth = profile.oilHealth,
       createdAt = profile.createdAt,
       lastSeenAt = profile.lastSeenAt,
       identityStatus = profile.identityStatus,
@@ -605,6 +778,68 @@ function M.bindActiveToVin(vin)
   if not bindActive(id) then return false, 'could not bind vehicle' end
   lifecycleLog('I', 'Active vehicle rebound to existing VIN ' .. vin)
   return true
+end
+
+
+function M.performService(kind)
+  if not activeVin or not activeVehicleId then return false, 'no active vehicle' end
+  local profile = profiles[activeVin]
+  if not profile then return false, 'active vehicle profile not found' end
+  kind = tostring(kind or 'full'):lower()
+  local actions = {
+    oil = function() profile.oilHealth = 100 end,
+    tires = function() profile.tireHealth = 100 end,
+    engine = function() profile.engineHealth = 100 end,
+    full = function()
+      profile.engineHealth = 100
+      profile.tireHealth = 100
+      profile.oilHealth = 100
+    end,
+    repair = function()
+      profile.engineHealth = 100
+      profile.tireHealth = 100
+      profile.oilHealth = 100
+    end,
+  }
+  local action = actions[kind]
+  if not action then return false, 'unknown service type' end
+  action()
+  if kind == 'full' or kind == 'repair' or kind == 'oil' then
+    profile.distanceSinceServiceKm = 0
+  end
+  if kind == 'full' or kind == 'repair' then
+    profile.activeFaults.low_tire_pressure = nil
+    profile.activeFaults.radiator_leak = nil
+    profile.activeFaults.engine_overheat = nil
+    profile.activeFaults.oil_overheat = nil
+    profile.activeFaults.oil_service_due = nil
+    profile.activeFaults.engine_wear_critical = nil
+    profile.activeFaults.tire_wear_critical = nil
+  elseif kind == 'oil' then
+    profile.activeFaults.oil_service_due = nil
+  end
+  appendHistory(profile.serviceHistory, {
+    type = kind,
+    at = os.time(),
+    odometerKm = profile.odometerKm or 0,
+    note = 'LIFECYCLE maintenance record'
+  })
+  dirty = true
+  local saved = saveProfiles('service: ' .. kind)
+  lifecycleLog('I', 'Service recorded for VIN ' .. activeVin .. ': ' .. kind)
+  return saved ~= false, saved == false and 'service recorded but save failed' or 'service recorded'
+end
+
+function M.getServiceHistory(vin)
+  local profile = profiles[vin or activeVin]
+  if not profile then return {} end
+  return profile.serviceHistory or {}
+end
+
+function M.getFailureHistory(vin)
+  local profile = profiles[vin or activeVin]
+  if not profile then return {} end
+  return profile.failureHistory or {}
 end
 
 function M.forceSave(reason)
